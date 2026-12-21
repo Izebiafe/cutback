@@ -4,7 +4,7 @@
   "description": "Cutback loyalty platform with Supabase-backed merchant and customer portals",
   "main": "index.js",
   "scripts": {
-    "check": "node --check dist/app.js && node --check dist/portal.js && node --check tests/qa-flow.cjs"
+    "check": "node --check dist/app.js && node --check dist/branding.js && node --check dist/portal.js && node --check tests/qa-flow.cjs"
   },
   "keywords": [],
   "author": "",

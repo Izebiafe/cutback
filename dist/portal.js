@@ -6,7 +6,7 @@ const client = window.supabase.createClient(CUTBACK_CONFIG.url, CUTBACK_CONFIG.p
 const portalRoot = document.getElementById('portalRoot');
 const merchantLayout = document.getElementById('merchantLayout');
 const queryParams = new URLSearchParams(location.search);
-let portalMode = queryParams.get('portal') === 'customer' ? 'customer' : (sessionStorage.getItem('cutback-portal') || 'merchant');
+let portalMode = ['merchant','customer'].includes(queryParams.get('portal')) ? queryParams.get('portal') : (sessionStorage.getItem('cutback-portal') || 'merchant');
 let joinPrefill = queryParams.get('join') || '';
 let currentUser = null, activeShopId = null, activeShop = null, merchantShops = [];
 let customerMembers = [], customerShops = [], customerEvents = [], selectedMemberId = null;
@@ -30,15 +30,15 @@ async function getRows(table, filters, order='created_at') {
   return output;
 }
 async function rpc(name,params) { const data=await checked(client.rpc(name,params)); return Array.isArray(data)?data[0]:data; }
-const mapProgram = s => ({shop:s.name,title:s.program_title,reward:s.reward,goal:s.stamp_goal,color:s.card_color,terms:s.terms});
+const mapProgram = s => ({shop:s.name,title:s.program_title,reward:s.reward,goal:s.stamp_goal,color:s.card_color,terms:s.terms,accent:s.brand_accent,logoPath:s.brand_logo_path,tagline:s.brand_tagline});
 const mapMember = m => ({id:m.id,code:m.member_code,name:m.name,contact:m.contact,stamps:m.stamps,total:m.total_stamps,redeemed:m.redeemed,last:m.last_visit,linked:!!m.user_id});
 function mapEvents(events,members) {
   const names=Object.fromEntries(members.map(m=>[m.id,m.name]));
   return events.map(e=>({type:e.event_type,customer:names[e.member_id]||'Member',when:e.created_at,delta:e.stamp_delta}));
 }
 function brand(){return '<div class="portal-brand">'+icon('scissors')+'<span>cutback<span class="logo-dot">.</span></span></div>'}
-function portalHeader(action=''){
-  return '<header class="portal-header">'+brand()+'<div class="portal-actions">'+action+'</div></header>';
+function portalHeader(action='',shop=null){
+  return '<header class="portal-header">'+(shop?shopBrandHeader(shop):brand())+'<div class="portal-actions">'+action+'</div></header>';
 }
 function setPortal(html,klass=''){
   merchantLayout.hidden=true;
@@ -47,7 +47,7 @@ function setPortal(html,klass=''){
   portalRoot.innerHTML=html;
 }
 function loading(message='Loading your workspace…'){
-  setPortal(portalHeader()+'<div class="portal-loading" role="status">'+esc(message)+'</div>');
+  applyBrandTheme(null);setPortal(portalHeader()+'<div class="portal-loading" role="status">'+esc(message)+'</div>');
 }
 function showError(error){
   setPortal(portalHeader(currentUser?button('Sign out',null,'signOutCutback()'):'')+
@@ -55,12 +55,12 @@ function showError(error){
     button('Try again','activity','bootCutback()','primary')+'</section></main>');
 }
 function showAuth(){
-  const customer=portalMode==='customer';
-  setPortal(portalHeader(button(customer?'Merchant sign-in':'Customer sign-in',customer?'users':'card',"chooseAuthPortal('"+(customer?'merchant':'customer')+"')"))+
+  const customer=portalMode==='customer',shop=customer?invitedBrand:null;applyBrandTheme(shop);
+  setPortal(portalHeader(button(customer?'Merchant sign-in':'Customer sign-in',customer?'users':'card',"chooseAuthPortal('"+(customer?'merchant':'customer')+"')"),shop)+
   '<main class="auth-grid"><section class="auth-intro"><div class="auth-kicker">'+(customer?'CUSTOMER PORTAL':'MERCHANT PORTAL')+'</div>'+
-   '<h1>'+(customer?'Your next cut just got better.':'Make regulars feel like regulars.')+'</h1>'+
-   '<p>'+(customer?'Keep your loyalty cards in one place, earn stamps every visit and see when your next reward is ready.':'Create your shop’s loyalty programme, track visits and reward the people who keep coming back.')+'</p>'+
-   '<div class="auth-pass">'+cardMarkup({shop:'Cutback',title:'The loyalty club',reward:'Your next reward',goal:10,color:'#242321'}, {stamps:4})+'</div></section>'+
+   '<h1>'+(shop?'Join '+esc(shop.name)+' rewards.':customer?'Your next cut just got better.':'Make regulars feel like regulars.')+'</h1>'+
+   '<p>'+(shop?esc(shop.brand_tagline||'Collect stamps every visit and see when your next reward is ready.'):customer?'Keep your loyalty cards in one place, earn stamps every visit and see when your next reward is ready.':'Create your shop’s loyalty programme, track visits and reward the people who keep coming back.')+'</p>'+
+   '<div class="auth-pass">'+cardMarkup(shop?mapProgram(shop):{shop:'Cutback',title:'The loyalty club',reward:'Your next reward',goal:10,color:'#242321'}, {stamps:shop?0:4})+'</div></section>'+
    '<section class="auth-form-panel"><div class="auth-form-inner"><div class="segmented" role="group" aria-label="Choose portal"><button class="'+(!customer?'selected':'')+'" onclick="chooseAuthPortal(\'merchant\')">Merchant</button><button class="'+(customer?'selected':'')+'" onclick="chooseAuthPortal(\'customer\')">Customer</button></div>'+
    '<h2>'+(authMode==='signup'?'Create your account':'Welcome back.')+'</h2><p class="auth-subtitle">'+(authMode==='signup'?'Use your email to get started.':'Sign in to your Cutback account.')+'</p>'+
    (authError?'<div class="form-error" role="alert">'+esc(authError)+'</div>':'')+(authNotice?'<div class="form-notice" role="status">'+esc(authNotice)+'</div>':'')+
@@ -98,9 +98,10 @@ async function bootCutback(){
   try{
     const {data,error}=await client.auth.getSession();
     if(error)throw error;
-    if(!data.session){clearAccountState();showAuth();return}
+    if(!data.session){clearAccountState();await getInviteBrand();showAuth();return}
     const user=await checked(client.auth.getUser());
     currentUser=user.user;currentUserId=currentUser.id;
+    await getInviteBrand();
     await openPortal(portalMode);
   }catch(e){showError(e)}
 }
@@ -127,7 +128,7 @@ async function openPortal(mode){
       customerMembers=await getRows('cutback_members',{user_id:currentUser.id});
       if(seq!==loadSequence)return;
       const ids=[...new Set(customerMembers.map(m=>m.shop_id))];
-      customerShops=ids.length?await checked(client.from('cutback_shops').select('id,name,program_title,reward,stamp_goal,card_color,terms').in('id',ids)):[];
+      customerShops=ids.length?await checked(client.from('cutback_shops').select('id,name,program_title,reward,stamp_goal,card_color,terms,brand_accent,brand_logo_path,brand_tagline').in('id',ids)):[];
       if(seq!==loadSequence)return;
       selectedMemberId=customerMembers.some(m=>m.id===selectedMemberId)?selectedMemberId:customerMembers[0]?.id||null;
       await loadCustomerEvents(seq);
@@ -160,10 +161,10 @@ async function refreshAdmin(seq=loadSequence){
   if(seq!==loadSequence||id!==activeShopId)return;
   activeShop=shops;
   db={program:mapProgram(shops),customers:members.map(mapMember),events:mapEvents(events,members),reminder:{enabled:shops.reminder_enabled,days:shops.reminder_days,message:shops.reminder_message}};
-  editDraft=null;
+  editDraft=null;resetBrandDraft();
 }
 function showMerchant(){
-  portalRoot.hidden=true;merchantLayout.hidden=false;
+  applyBrandTheme(activeShop);portalRoot.hidden=true;merchantLayout.hidden=false;
   $('#accountEmail').textContent=currentUser.email||'Signed in';
   $('#accountAvatar').textContent=initials(currentUser.email||'CB').slice(0,2);
   const picker=$('#shopPicker');
@@ -222,9 +223,9 @@ async function selectCustomerCard(id){
 }
 function showCustomer(){
   const member=customerMembers.find(m=>m.id===selectedMemberId), shop=member&&customerShops.find(s=>s.id===member.shop_id);
-  const name=member?.name?.split(' ')[0]||'';
+  const name=member?.name?.split(' ')[0]||'';const brandShop=shop||invitedBrand;applyBrandTheme(brandShop);
   const actions=button('Merchant portal','users',"switchPortal('merchant')")+button('Sign out',null,'signOutCutback()');
-  let content=portalHeader(actions)+'<main class="portal-content customer-content"><div class="heading"><div><h1>'+(name?'Hi, '+esc(name)+'.':'Your loyalty cards.')+'</h1><p>View rewards, collect stamps in-store, and track your visits.</p></div><div class="btn-group">'+button('Refresh','activity','refreshCurrentPortal()')+'</div></div>';
+  let content=portalHeader(actions,brandShop)+'<main class="portal-content customer-content"><div class="heading"><div><h1>'+(name?'Hi, '+esc(name)+'.':'Your loyalty cards.')+'</h1><p>'+(brandShop?.brand_tagline?esc(brandShop.brand_tagline):'View rewards, collect stamps in-store, and track your visits.')+'</p></div><div class="btn-group">'+button('Refresh','activity','refreshCurrentPortal()')+'</div></div>';
   if(member&&shop){
     content+='<div class="customer-grid"><section class="panel">'+panelHead('Your rewards','Select a loyalty card')+
       '<div class="panel-body"><label class="sr-only" for="memberSelect">Select loyalty card</label><select id="memberSelect" class="customer-select">'+customerMembers.map(m=>{const s=customerShops.find(x=>x.id===m.shop_id);return '<option value="'+esc(m.id)+'" '+(m.id===selectedMemberId?'selected':'')+'>'+esc(s?.name||'Loyalty card')+'</option>'}).join('')+'</select>'+
@@ -246,7 +247,7 @@ async function customerMutation(e,name,params,success){
   operationBusy=true;const b=e.target.querySelector('button[type="submit"]');b.disabled=true;
   try{
     const row=await rpc(name,params);
-    selectedMemberId=row.id;joinPrefill='';
+    selectedMemberId=row.id;joinPrefill='';invitedBrand=null;
     const clean=new URL(location.href);clean.searchParams.delete('join');history.replaceState(null,'',clean.href);
     await openPortal('customer');toast(success);
   }catch(err){toast(err.message)}finally{operationBusy=false;if(b.isConnected)b.disabled=false}
@@ -256,7 +257,7 @@ function claimMember(e){return customerMutation(e,'cutback_claim_member',{p_toke
 function clearAccountState(){
   loadSequence++;currentUser=null;currentUserId='';activeShopId=null;activeShop=null;merchantShops=[];selectedMemberId=null;customerMembers=[];customerShops=[];customerEvents=[];
   db={program:{shop:'Cutback',title:'Member Pass',reward:'A free haircut',goal:10,color:'#242321',terms:''},customers:[],events:[],reminder:{enabled:true,days:21,message:''}};
-  editDraft=null;search='';filter='all';page='overview';
+  editDraft=null;resetBrandDraft();applyBrandTheme(null);search='';filter='all';page='overview';
   closeModal();
   for(const id of ['content','nav','accountEmail','shopPicker','sideShop','shopInitial','accountAvatar']){const el=document.getElementById(id);if(el)el.textContent=''}
   merchantLayout.hidden=true;

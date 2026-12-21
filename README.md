@@ -60,3 +60,7 @@ key is required. Configure your production URL and redirect allowlist in
 Supabase Auth, and configure SMTP before inviting real customers.
 
 Run `npm run check` to validate JavaScript source before pushing changes.
+
+## Shop branding
+
+Open Branding in the merchant sidebar to upload a PNG, JPEG or WebP logo (up to 2 MB), select a custom accent colour, and write an optional tagline. The preview shows the customer experience; saved changes appear on the merchant workspace, branded invitation and customer cards. Logo files are public branding assets hosted by Supabase Storage; only the shop owner may upload or remove files in their own shop directory. The second migration adds branding fields, validated RPCs and owner-scoped Storage policies. No customer records or private information are placed in the public bucket.

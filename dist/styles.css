@@ -372,3 +372,53 @@ button:disabled{cursor:wait;opacity:.6}
 .sidebar{overflow-y:auto;overscroll-behavior:contain}
 .shop-switch{flex-shrink:0}
 .nav,.side-bottom{flex-shrink:0}
+
+/* Shop branding: editable identity, real customer preview, and contrast-safe cards. */
+.shop-icon{background:var(--brand-accent,var(--solid));overflow:hidden}
+.shop-logo-slot,.brand-logo,.pass-symbol,.brand-upload-preview{display:grid;place-items:center;overflow:hidden;flex:none}
+.shop-logo-slot{width:100%;height:100%;color:white}
+.shop-logo-slot img,.brand-logo img,.pass-symbol img,.brand-upload-preview img{width:100%;height:100%;object-fit:contain;background:var(--surface);padding:3px}
+.logo-fallback{display:grid;place-items:center}
+.branding-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:start}
+.branding-grid .panel-body{padding-top:6px}
+.brand-logo-edit{display:grid;grid-template-columns:86px minmax(0,1fr);gap:18px;align-items:center;border-bottom:1px solid var(--line);padding:2px 0 25px;margin-bottom:24px}
+.brand-upload-preview{width:86px;height:86px;background:var(--accent-soft);color:var(--accent);font:700 23px var(--heading);border:1px solid var(--line);border-radius:4px}
+.brand-logo-edit p{font-size:13px;color:var(--muted);margin:3px 0 10px}
+.brand-file-label{display:inline-flex;align-items:center;cursor:pointer;min-height:36px;font-size:13px}
+.brand-file-label:focus-within{outline:2px solid var(--accent)}
+.brand-remove{margin-left:12px;font-size:12px}
+.brand-color-row{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center}
+input[type="color"]{width:52px;height:44px;border:1px solid var(--line);padding:4px;background:var(--surface);border-radius:3px;cursor:pointer}
+.brand-swatch-row{display:flex;gap:9px;flex-wrap:wrap;padding:2px 0 22px}
+.brand-swatch{width:34px;height:34px;border:1px solid #0002;border-radius:3px}
+.brand-swatch.chosen{outline:2px solid var(--accent);outline-offset:3px}
+.brand-note{border-top:1px solid var(--line);padding-top:20px}
+.brand-note p{font-size:14px;color:var(--muted);margin:6px 0 12px}
+.brand-preview-content{padding:0 22px 25px}
+.brand-preview-frame{background:var(--paper);border:1px solid var(--line);max-width:430px;margin:0 auto;border-radius:8px;overflow:hidden;box-shadow:6px 8px 0 var(--accent-soft)}
+.brand-preview-header{border-bottom:1px solid var(--line);background:var(--surface);padding:17px}
+.shop-portal-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-logo{width:44px;height:44px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--line);border-radius:4px}
+.brand-logo svg{width:25px;height:25px}
+.brand-heading{display:flex;flex-direction:column;min-width:0;gap:2px}
+.brand-heading strong{font:700 clamp(17px,2vw,24px)/1.1 var(--heading);letter-spacing:-.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand-heading small{font-size:10px;color:var(--muted);letter-spacing:.02em}
+.brand-preview-body{padding:23px 18px 19px}
+.brand-preview-body h3{font-size:clamp(25px,3vw,32px)}
+.brand-preview-body>p{font-size:14px;color:var(--muted);margin:6px 0 19px}
+.brand-preview-detail{border:1px solid var(--line);padding:12px;margin-top:15px;display:flex;flex-direction:column;font-size:13px}
+.brand-preview-detail span{font-size:11px;color:var(--muted)}
+.brand-preview-action{display:flex;align-items:center;justify-content:space-between;margin-top:14px;background:var(--accent);color:#fff;padding:12px 14px;border-radius:3px;font-size:13px;font-weight:700}
+.card-custom-color{display:flex;gap:12px;align-items:center;margin-top:14px}
+.card-custom-color label{margin:0}
+.loyalty-card{color:var(--card-ink,#fffefa)}
+.pass-desc,.pass-foot{color:var(--card-ink,#fffefa)}
+.pass-foot{border-top-color:color-mix(in srgb,var(--card-ink,#fffefa) 35%,transparent)}
+.stamp{border-color:color-mix(in srgb,var(--card-ink,#fffefa) 48%,transparent);color:color-mix(in srgb,var(--card-ink,#fffefa) 72%,transparent)}
+.stamp.filled{background:var(--card-ink,#faf9f6);border-color:var(--card-ink,#faf9f6);color:var(--card-inverse,#292622)}
+.stamp.filled:after{border-color:color-mix(in srgb,var(--card-inverse,#292622) 26%,transparent)}
+.stamp:last-child:not(.filled){border-color:var(--card-ink,#fffefa);color:var(--card-ink,#fffefa)}
+.pass-brand .pass-symbol{border-radius:2px}
+.pass-brand .pass-symbol img{padding:1px}
+@media(max-width:1050px){.branding-grid{grid-template-columns:1fr}}
+@media(max-width:800px){.portal-header .shop-portal-brand{max-width:58%}.portal-header .brand-logo{width:35px;height:35px}.portal-header .brand-heading strong{font-size:17px}.portal-header .brand-heading small{font-size:9px}.brand-logo-edit{grid-template-columns:68px 1fr;gap:12px}.brand-upload-preview{height:68px;width:68px}.brand-preview-content{padding:0 14px 18px}}
