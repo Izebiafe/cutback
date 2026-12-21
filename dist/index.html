@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cutback — Barber loyalty</title>
+<meta name="description" content="Keep your chairs full with digital loyalty cards, customer rewards, and repeat-visit reminders.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="portalRoot" class="portal-shell" aria-live="polite"><div class="portal-loading">Connecting to Cutback…</div></div>
+<div class="layout" id="merchantLayout" hidden><div id="overlay" class="mobile-overlay"></div><aside class="sidebar" id="sidebar"><div class="logo"><span class="logo-mark" data-icon="scissors"></span><span>cutback<span class="logo-dot">.</span></span></div><div class="shop-switch"><div class="shop-icon" id="shopInitial">S</div><div><strong id="sideShop">Studio 09 Barbers</strong><span>Workspace</span></div></div><div id="shopPicker"></div><div class="nav-label">WORKSPACE</div><nav class="nav" id="nav" aria-label="Workspace navigation"></nav><div class="side-bottom"><div class="portal-side-actions"><button class="btn invite-btn" onclick="inviteCustomers()" data-icon="users">Invite customers</button><button class="btn" onclick="switchPortal('customer')" data-icon="card">My customer cards</button><button class="btn" onclick="refreshCurrentPortal()" data-icon="activity">Refresh data</button><button class="btn" onclick="signOutCutback()">Sign out</button></div><div class="profile"><div class="avatar" id="accountAvatar">CB</div><div><strong>Merchant</strong><small id="accountEmail"></small></div></div></div></aside><main class="main"><header class="topbar"><div class="crumb"><button class="btn icon mobile-toggle" id="menu" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" data-icon="menu"></button><span>Workspace</span><span> / </span><b id="breadcrumb">Overview</b></div><div class="top-actions"><button class="btn" onclick="openModal('find')" aria-label="Stamp customer" data-icon="scan"><span>Stamp customer</span></button><button class="btn primary" onclick="openModal('add')" aria-label="New customer" data-icon="plus"><span>New customer</span></button></div></header><div id="content" class="content"></div></main></div><div id="modalRoot"></div><div id="toast" class="toast" role="status"></div>
+<script src="vendor/supabase.js" defer></script>
+<script src="config.js" defer></script>
+<script src="app.js" defer></script>
+<script src="portal.js" defer></script>
+</body>
+</html>
